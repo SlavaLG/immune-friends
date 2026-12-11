@@ -18,7 +18,8 @@
       "test_core_rest",
       "test_menu_background",
       "test_worker_cadence",
-      "test_unaffordable_offer"
+      "test_unaffordable_offer",
+      "test_face_cache_equivalence"
     ],
     "full": [
       "test_camera",
@@ -107,7 +108,8 @@
       "test_ui_quiet",
       "test_workbench",
       "test_round_two_ui",
-      "test_unaffordable_offer"
+      "test_unaffordable_offer",
+      "test_face_cache_equivalence"
     ]
   },
   "cases": [
@@ -393,11 +395,12 @@
       "steps": "Активная вкладка Chrome: измерить паузу, ×1 и ×5 одинакового тяжёлого боя по 30 секунд.",
       "expected": "Промежуточная сборка: не менее 30 FPS и фактическая скорость ×5 без устойчивого накопления долга симуляции; релизная цель — 60 FPS и ×5 без долга. Сравнивать реальные секунды, время симуляции, долг и длительности кадров в активной вкладке; исключать замеры фоновой вкладки. Не закрывать MC-125 по лёгкому сценарию.",
       "automated_tests": [
-        "test_fixed_step"
+        "test_fixed_step",
+        "test_face_cache_equivalence"
       ],
       "coverage": "Partial",
       "last_manual_result": "Failed",
-      "note": "2026-11-13: изолированный эксперимент с 24 ms бюджета на кадр, Chrome, 24 союзника/20 Core/до 80 пополняемых вирусов: 26.28 FPS, sim 113.78 / wall 32.03 s, debt 46.32 s, p95 40.6 ms. Промежуточный критерий не выполнен; эксперимент в игру не включён. MC-125 In Progress. См. локальный отчёт Release-integration-2026-11-12.md."
+      "note": "2026-11-13: изолированный эксперимент с 24 ms бюджета на кадр, Chrome, 24 союзника/20 Core/до 80 пополняемых вирусов: 26.28 FPS, sim 113.78 / wall 32.03 s, debt 46.32 s, p95 40.6 ms. Промежуточный критерий не выполнен; эксперимент в игру не включён. MC-125 In Progress. См. локальный отчёт Release-integration-2026-11-12.md. 2026-12-11: face geometry CPU cache measured separately; exact draw-command digest test covers both face libraries, transitions and gaze. This does not close browser MC-125."
     },
     {
       "id": "RG-018",

@@ -1,6 +1,32 @@
 extends RefCounted
 # Face geometry is sampled from the approved Canvas rig; pupils remain live.
-var poses={}
+var pose_libraries=[]
+var packed_libraries=[]
+var packed_poses={}
+var circles={}
+var pupil_samples=PackedVector2Array()
+var poses={}:
+ set(value):
+  poses=value
+  for i in pose_libraries.size():
+   if is_same(pose_libraries[i],value):
+    packed_poses=packed_libraries[i]
+    return
+  var packed={}
+  for name in value:
+   packed[name]={}
+   for key in ['eyes','brows','mouth']:
+    if key=='mouth':packed[name][key]=pack_points(value[name][key])
+    else:packed[name][key]=[pack_points(value[name][key][0]),pack_points(value[name][key][1])]
+  # The renderer alternates two immutable approved pose libraries.
+  if pose_libraries.size()>=2:pose_libraries.pop_front();packed_libraries.pop_front()
+  pose_libraries.append(value);packed_libraries.append(packed);packed_poses=packed
+func pack_points(points):
+ var packed=PackedVector2Array()
+ for p in points:packed.append(Vector2(p[0],p[1]))
+ return packed
+func _init():
+ for j in 24:pupil_samples.append(Vector2(cos(j*TAU/24)*0.47,sin(j*TAU/24)*0.61))
 var opacity=1.0
 var show_angry_brows=false
 var show_brows=true
@@ -15,13 +41,17 @@ func geometry(weights,key,side=-1):
  for name in weights:
   var weight=float(weights[name])
   if weight<0.0001 or not poses.has(name):continue
-  var points=poses[name][key] if side<0 else poses[name][key][side]
+  var points=packed_poses[name][key] if side<0 else packed_poses[name][key][side]
   if result.is_empty():result.resize(points.size())
-  for i in points.size():result[i]+=Vector2(points[i][0],points[i][1])*weight
+  for i in points.size():result[i]+=points[i]*weight
  return result
 func ellipse(center,radii,count=32):
  var result=PackedVector2Array()
- for i in count:result.append(center+Vector2(cos(i*TAU/count),sin(i*TAU/count))*radii)
+ if not circles.has(count):
+  var unit=PackedVector2Array()
+  for i in count:unit.append(Vector2(cos(i*TAU/count),sin(i*TAU/count)))
+  circles[count]=unit
+ for unit in circles[count]:result.append(center+unit*radii)
  return result
 func stroke(canvas,points,width,color=INK,closed=false):
  if points.size()<2:return
@@ -53,8 +83,9 @@ func draw(canvas,position,width,weights,look,time,no_mouth=false):
     var gaze=Vector2(gx,gy)
     for iteration in 16:
      var fits=true
-     for j in 24:
-      var q=gaze/Vector2(0.174,0.221)+Vector2(cos(j*TAU/24)*0.47,sin(j*TAU/24)*0.61)
+     var normalized=gaze/Vector2(0.174,0.221)
+     for sample in pupil_samples:
+      var q=normalized+sample
       if q.length_squared()>0.86*0.86:fits=false;break
      if fits:break
      gaze*=0.9
