@@ -3,7 +3,7 @@ extends RefCounted
 # Current game geometry is retained. This is not a numerically identical Box2D port.
 var web_kernel
 func _init():
-	if OS.has_feature("web"):
+	if OS.has_feature("web") and OS.get_thread_caller_id()==OS.get_main_thread_id():
 		JavaScriptBridge.eval(preload("res://scripts/web_physics.gd").SOURCE,true)
 		web_kernel=JavaScriptBridge.get_interface("microcosmContacts")
 var rigid_membership={}
@@ -387,7 +387,7 @@ func advance_web(s,bodies: Array,delta: float,steps: int):
 		body_states.append(st)
 		rows.append_array(PackedFloat64Array([p.x,p.y,v.x,v.y,st.w,id,angle,target.x,target.y,float(not body.get("jump",false) and not body.get("emerging",false)),float(body.get("emerging",false)),float(float(body.get("freeze",0))>0),web_material_ids[key]]))
 	if web_materials_dirty:
-		web_kernel.setMaterials(JSON.stringify(web_materials,"",true,true))
+		send_materials(JSON.stringify(web_materials,"",true,true))
 		web_materials_dirty=false
 	var links=[]
 	for link in s.links:
@@ -395,11 +395,17 @@ func advance_web(s,bodies: Array,delta: float,steps: int):
 		var a=s.endpoint_by_id(link.a);var b=s.endpoint_by_id(link.b)
 		if a.is_empty() or b.is_empty() or not a.alive or not b.alive:continue
 		links.append([indices[id_of(a)],indices[id_of(b)],link.rest])
-	var buffer=web_kernel.advanceCompact(Marshalls.raw_to_base64(rows.to_byte_array()),JSON.stringify([delta,steps,float(settings.get("contact_impulse_scale",1.0)),float(settings.spring_stiffness),float(settings.spring_damping),rigid_membership,s.phase=="shop"],"",true,true),JSON.stringify(links,"",true,true))
-	var result=JavaScriptBridge.js_buffer_to_packed_byte_array(buffer).to_float64_array()
+	var result=solve_rows(rows,JSON.stringify([delta,steps,float(settings.get("contact_impulse_scale",1.0)),float(settings.spring_stiffness),float(settings.spring_damping),rigid_membership,s.phase=="shop"],"",true,true),JSON.stringify(links,"",true,true))
 	for i in range(bodies.size()):
 		var offset=i*6;var body: Dictionary=bodies[i]
 		body.p=Vector2(result[offset],result[offset+1])
 		var st: Dictionary=body_states[i];st.v=Vector2(result[offset+2],result[offset+3]);st.w=result[offset+4]
 		if body.has("key"):body.angle=result[offset+5]
 	for i in range(bodies.size()*6,result.size(),2):contacts[Vector2i(result[i],result[i+1])]=true
+
+func send_materials(payload):
+	web_kernel.setMaterials(payload)
+
+func solve_rows(rows,config,links):
+	var buffer=web_kernel.advanceCompact(Marshalls.raw_to_base64(rows.to_byte_array()),config,links)
+	return JavaScriptBridge.js_buffer_to_packed_byte_array(buffer).to_float64_array()

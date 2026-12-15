@@ -10,7 +10,13 @@ var face_sets={
 var textures={}
 var order=[]
 var attention_config=JSON.parse_string(FileAccess.get_file_as_string("res://data/lookat.json"))
-const CACHE_LIMIT=24
+# Same decoded RGBA budget as 24 original 2048 x 2304 sheets.
+const CACHE_BYTES=432*1024*1024
+const PACKED=ROOT+"packed/"
+var sheets=JSON.parse_string(FileAccess.get_file_as_string(PACKED+"index.json")) if FileAccess.file_exists(PACKED+"index.json") else {}
+var resident_bytes=0
+var bounds={}
+var cache_misses=0
 func _init():face.poses=face_sets.cells.poses
 func face_set_for(id):return face_sets.viruses if id.begins_with('virus_') else face_sets.cells
 func visual_weights_for(id,weights):
@@ -50,17 +56,40 @@ func advance(state,dt,target=Vector2.RIGHT,face_dt=-1.0):
  if state.mode=='explode':expression='hurt' if state.get('dead',false) else ('surprised' if state.age<0.55 else 'astonished')
  var speed=attention_config.blush_smoothing if expression=='blush' else attention_config.expression_smoothing
  var mix_weight=float(state.get('attention_mix',1.0)) if expression==state.get('attention_emotion','') else 1.0
+ var smoothing=1-exp(-speed*face_dt)
+ var returning=state.get('attention_return','calm')
  for name in data.faces:
-  var desired=(mix_weight if name==expression else 0.0)+(1-mix_weight if name==state.get('attention_return','calm') else 0.0)
-  state.weights[name]=lerpf(float(state.weights.get(name,0)),desired,1-exp(-speed*face_dt))
+  var desired=(mix_weight if name==expression else 0.0)+(1-mix_weight if name==returning else 0.0)
+  state.weights[name]=lerpf(float(state.weights.get(name,0)),desired,smoothing)
 func texture_for(id,mode):
- var key=id+'--'+mode
- if textures.has(key):order.erase(key);order.append(key);return textures[key]
- var filename=ROOT+key+'.png'
- if not ResourceLoader.exists(filename):return null
- var texture=load(filename)
- textures[key]=texture;order.append(key)
- if order.size()>CACHE_LIMIT:textures.erase(order.pop_front())
+ var clip=id+'--'+mode
+ var info=sheets.get(clip)
+ var key=info[0] if info else clip
+ if textures.has(key):
+  order.erase(key)
+  order.append(key)
+  return textures[key]
+ cache_misses+=1
+ var texture
+ if info:
+  var image=Image.new()
+  var bytes=FileAccess.get_file_as_bytes(PACKED+key+'.bin')
+  var error=image.load_png_from_buffer(bytes) if info[9] else image.load_webp_from_buffer(bytes)
+  if error!=OK:
+   push_error("Could not decode "+key)
+   return null
+  texture=ImageTexture.create_from_image(image)
+ else:
+  var filename=ROOT+key+'.png'
+  if not ResourceLoader.exists(filename):return null
+  texture=load(filename)
+ resident_bytes+=texture.get_width()*texture.get_height()*4
+ while resident_bytes>CACHE_BYTES and not order.is_empty():
+  var oldest=order.pop_front()
+  resident_bytes-=textures[oldest].get_width()*textures[oldest].get_height()*4
+  textures.erase(oldest)
+ textures[key]=texture
+ order.append(key)
  return texture
 func target_angle(state,angle):
  if state.id=='virus_wave' and state.mode in ['wave','waveImpact','move']:
@@ -126,14 +155,18 @@ func draw(canvas,state,position,body_width,angle=0.0,alpha=1.0):
   var amount=float(state.get('fill_fraction',0.0))
   if state.mode=='reset':amount=float(state.get('reset_fill',0.0))*(1-smoothstep(0,1.4,state.age))
   index=clampi(int(amount*1.8*data.fps),0,int(data.frames)-1)
- var tile=texture.get_width()/8.0
+ var info=sheets.get(state.id+'--'+mode)
+ var tile=Vector2(texture.get_width()/8.0,texture.get_height()/9.0)
+ var offset=Vector2(info[1],info[2]) if info else Vector2.ZERO
  var extent=body_width*128.0/88.0
  var rotation=visual_angle(state,angle)
  canvas.draw_set_transform(position,rotation)
  if state.hit_age<0.6 and not protected and state.mode not in ['death','explode','healDeath','deathPush']:
-  warp.draw(canvas,texture,extent,index,state.hit_direction.rotated(-rotation),state.hit_age,alpha)
+  warp.draw(canvas,texture,extent,index,state.hit_direction.rotated(-rotation),state.hit_age,alpha,info)
  else:
-  canvas.draw_texture_rect_region(texture,Rect2(Vector2.ONE*(-extent/2),Vector2.ONE*extent),Rect2(Vector2(index%8,int(index/8))*tile,Vector2.ONE*tile),Color(1,1,1,alpha))
+  var pixel=extent/256.0
+  var dest=Rect2((offset-Vector2(128,128))*pixel,tile*pixel)
+  canvas.draw_texture_rect_region(texture,dest,Rect2(Vector2(index%8,int(index/8))*tile,tile),Color(1,1,1,alpha))
  canvas.draw_set_transform(Vector2.ZERO)
  if state.feed_age<0.4 and state.has('feed_from'):
   var direction=Vector2.RIGHT.rotated(rotation);var lumen=position+direction*body_width*0.27
@@ -155,7 +188,12 @@ func draw(canvas,state,position,body_width,angle=0.0,alpha=1.0):
 func bottom_extent(state,width):
  var spec=data.characters[state.id]
  var angle=visual_angle(state,state.get('angle',0.0))
+ if not bounds.has(state.id):
+  var points=PackedVector2Array()
+  for point in spec.body_bounds:points.append(Vector2(point[0],point[1]))
+  bounds[state.id]=points
+ var scale_factor=resting_scale(state)
  var result=0.0
- for point in spec.body_bounds:
-  result=maxf(result,(Vector2(point[0],point[1])*width*resting_scale(state)/spec.width).rotated(angle).y)
+ for point in bounds[state.id]:
+  result=maxf(result,(point*width*scale_factor/spec.width).rotated(angle).y)
  return result

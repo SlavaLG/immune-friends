@@ -59,6 +59,10 @@ func stroke(canvas,points,width,color=INK,closed=false):
  if closed:line.append(line[0])
  canvas.draw_polyline(line,Color(color,color.a*opacity),width,true)
 func draw(canvas,position,width,weights,look,time,no_mouth=false):
+ # Preserve iteration order and the geometry threshold while skipping inactive poses.
+ var active={}
+ for name in weights:
+  if float(weights[name])>=0.0001:active[name]=weights[name]
  var line=maxf(0.55,width*0.020)
  var angry=float(weights.get('angry',0))
  var spiral=float(weights.get('spiral',0))
@@ -67,8 +71,9 @@ func draw(canvas,position,width,weights,look,time,no_mouth=false):
  for side_index in 2:
   var side=-1 if side_index==0 else 1
   var origin=position+Vector2(side*0.215,-0.025 if side==1 else 0)*width
-  var eye=clean_polygon(geometry(weights,'eyes',side_index))
-  for i in eye.size():eye[i].y=lerpf(eye[i].y,0.025*eye_scale.y,blink)
+  var eye=clean_polygon(geometry(active,'eyes',side_index))
+  if blink!=0:
+   for i in eye.size():eye[i].y=lerpf(eye[i].y,0.025*eye_scale.y,blink)
   var local_eye=eye.duplicate()
   for i in eye.size():eye[i]=origin+eye[i]*width
   if spiral<0.999:
@@ -101,9 +106,10 @@ func draw(canvas,position,width,weights,look,time,no_mouth=false):
     var u=j/72.0;var theta=u*TAU*1.8+time*0.8
     points.append(origin+Vector2(cos(theta),sin(theta))*u*0.174*1.14*width)
    stroke(canvas,points,line,Color(INK,spiral))
-  var brow=geometry(weights,'brows',side_index)
-  for i in brow.size():brow[i]=origin+brow[i]*width
-  if show_brows:stroke(canvas,brow,line,Color(INK,1.0 if show_angry_brows else 1-angry))
+  if show_brows:
+   var brow=geometry(active,'brows',side_index)
+   for i in brow.size():brow[i]=origin+brow[i]*width
+   stroke(canvas,brow,line,Color(INK,1.0 if show_angry_brows else 1-angry))
   if hurt>0.001:
    var cheek=PackedVector2Array()
    for i in 17:
@@ -119,7 +125,7 @@ func draw(canvas,position,width,weights,look,time,no_mouth=false):
  if blush>0.001:
   for side in [-1,1]:canvas.draw_colored_polygon(ellipse(position+Vector2(side*0.35,0.25)*width,Vector2(0.11,0.045)*width),Color(0.84,0.37,0.47,blush*0.45))
  if not no_mouth:
-  var mouth=geometry(weights,'mouth')
+  var mouth=geometry(active,'mouth')
   for i in mouth.size():mouth[i]=position+mouth[i]*width
   if absf(area(mouth))>0.01:fill(canvas,mouth,INK)
   stroke(canvas,mouth,line,INK,true)

@@ -184,8 +184,10 @@ globalThis.microcosmContacts = (() => {
   : text=>{const raw=atob(text),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes};
  let materials=[];
  function advanceCompact(text,config,links){
-  const p=JSON.parse(config),bytes=decode64(text);
-  const data=new Float64Array(bytes.buffer),rows=[];
+  return advanceArray(new Float64Array(decode64(text).buffer),config,links);
+ }
+ function advanceArray(data,config,links){
+  const p=JSON.parse(config),rows=[];
   for(let i=0;i<data.length;i+=13){const r=materials[data[i+12]].slice();r[0]=data[i];r[1]=data[i+1];r[2]=data[i+2];r[3]=data[i+3];r[4]=data[i+4];r[12]=data[i+5];r[16]=data[i+6];r[17]=data[i+7];r[18]=data[i+8];r[15]=data[i+9];r[19]=data[i+10];r[20]=data[i+11];if(r[6]){r[13]=cosf(r[16]);r[14]=sinf(r[16])}rows.push(r);}
   return advance(rows,p[0],p[1],p[2],JSON.parse(links),p[3],p[4],p[5],p[6]);
  }
@@ -246,6 +248,6 @@ function projectileNext(changed,alive,tag,added){
  return new Float64Array(output);
 }
 
- return {projectileStart,projectileNext,advanceCompact,setMaterials:text=>materials=JSON.parse(text),advance,nearestVisible,visible,coreStep,advanceBinary:(text,config,links)=>{const p=JSON.parse(config);return advance(unpack(text,31),p[0],p[1],p[2],JSON.parse(links),p[3],p[4],p[5],p[6])}};
+ return {advanceArray,projectileStart,projectileNext,advanceCompact,setMaterials:text=>materials=JSON.parse(text),advance,nearestVisible,visible,coreStep,advanceBinary:(text,config,links)=>{const p=JSON.parse(config);return advance(unpack(text,31),p[0],p[1],p[2],JSON.parse(links),p[3],p[4],p[5],p[6])}};
 })();
 """

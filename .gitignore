@@ -1,7 +1,7 @@
 game/.godot/
 game/artifacts/
 game/export-templates/
-web/
+/web/
 .build/
 .env
 .env.*
@@ -15,3 +15,5 @@ Auto-Immune-*.png
 /docs/
 /research/
 /playtest-notes*
+
+game/assets/atlas_integration/packed/

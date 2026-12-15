@@ -12,7 +12,7 @@ http.createServer((req,res)=>{
  if(!filename.startsWith(root+path.sep)){res.writeHead(403).end();return;}
  fs.stat(filename,(error,stat)=>{
   if(error||!stat.isFile()){res.writeHead(404).end('Not found');return;}
-  res.writeHead(200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream','Content-Length':stat.size,'Cache-Control':'no-cache'});
+  res.writeHead(200,{'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'require-corp','Content-Type':types[path.extname(filename)]||'application/octet-stream','Content-Length':stat.size,'Cache-Control':'no-cache'});
   fs.createReadStream(filename).pipe(res);
  });
 }).listen(8060,'127.0.0.1',()=>console.log('Game: http://127.0.0.1:8060'));

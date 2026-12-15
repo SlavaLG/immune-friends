@@ -36,7 +36,9 @@ jobs:
       - name: Check bond iterations
         run: timeout 180s .build/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --script res://tests/test_bond_iterations.gd
       - name: Export browser game
-        run: .build/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --export-release Web ../web/index.html
+        run: |
+          node build-web.mjs
+          .build/Godot_v4.7.2-stable_linux.x86_64 --headless --path game --script res://tests/test_packed_atlas.gd
       - name: Record deployed version
         run: |
           node -e 'const fs=require("fs"); const version=fs.readFileSync("game/project.godot","utf8").match(/config\/version="([^"]+)"/)[1]; fs.writeFileSync("web/version.json",JSON.stringify({version,commit:process.env.GITHUB_SHA}));'

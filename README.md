@@ -9,7 +9,9 @@ This is a reconstruction inspired by observed Auto Immune gameplay, with provisi
 - Desktop: `Launch-Game.cmd`.
 - Browser: run `Build-Web.cmd`, then `Launch-Web.cmd` and open http://127.0.0.1:8060.
 - Editor: import `game/project.godot` in Godot 4.7.2.
-- Before the first web build, run `node download-web-template.mjs` (Node.js 22 or newer). The script retrieves only the web release template from the official Godot archive.
+- Before the first web build, run `node download-web-template.mjs` (Node.js 22 or newer). The script retrieves the threaded and single-threaded web release templates from the official Godot archive.
+
+The web build imports the masters, packs animation sheets and exports both variants. Serve the root launcher to select the supported variant. For local art changes, rebuild the packed sheets with Godot using `--headless --path game --script res://atlas_integration/pack_sheets.gd` after import. A clean desktop checkout can also run directly from the masters.
 
 Windows launch scripts use the engine installed in `D:\Create\Godot`. Adjust that path on another computer. Close the local server window to stop serving the browser build. Browser saves are separate from desktop saves.
 

@@ -47,6 +47,10 @@ var hud_opacity=1.0
 var menu_time=0.0
 const SIMULATION_STEP=1.0/60.0
 const MAX_SIMULATION_STEPS_PER_FRAME=60
+var battle_worker=null
+var battle_worker_sim=null
+const BattleWorker=preload("res://scripts/workers/battle_worker.gd")
+const WorkerSnapshot=preload("res://scripts/workers/snapshot.gd")
 const SIMULATION_FRAME_BUDGET_US=10000
 var clock_accum=0.0
 var clock_sim=null
@@ -508,6 +512,7 @@ func fit_modal(window):
 	if window.get_meta("field_report",false): window.position=Vector2(40,110)
 
 func show_menu():
+	synchronize_battle_worker()
 	if gym_mode:
 		leave_gym()
 		return
@@ -614,6 +619,7 @@ func show_run_setup():
 	back.custom_minimum_size.x=120
 
 func new_run(rounds,mode=3):
+	synchronize_battle_worker()
 	launch_remaining=0.0
 	view.staging=""
 	view.warning_wave=[]
@@ -777,6 +783,7 @@ func show_settings():
 	button(col,"Back",func(): modal.hide(); menu_open=false)
 
 func enter_gym():
+	synchronize_battle_worker()
 	if gym_mode: return
 	cancel_placement()
 	sim.release_blood()
@@ -820,6 +827,7 @@ func enter_gym():
 	refresh()
 
 func leave_gym():
+	synchronize_battle_worker()
 	if not gym_mode: return
 	cancel_camera_transition()
 	cancel_placement()
@@ -851,6 +859,7 @@ func leave_gym():
 	show_menu()
 
 func gym_place(p):
+	synchronize_battle_worker()
 	if gym_tool.is_empty() or (not gym_mode and not gym_tool.get("debug",false)) or sim.phase not in ["shop","battle"] or (sim.phase=="battle" and not paused): return
 	var kind=gym_tool.kind
 	if kind=="cell" and gym_tool.key!="__core" and not sim.available_cell_keys().has(gym_tool.key): return
@@ -925,6 +934,7 @@ func gym_run():
 	refresh()
 
 func gym_reset_setup():
+	synchronize_battle_worker()
 	if not gym_mode: return
 	if lab_tools: lab_tools.hint.text="Setup restored. Choose an object to place, or Run to repeat the test."
 	sim.presentation_revision+=1
@@ -955,6 +965,7 @@ func gym_reset_setup():
 	refresh()
 
 func gym_clear():
+	synchronize_battle_worker()
 	if not gym_mode: return
 	gym_setup={}
 	sim.cells=[]
@@ -963,6 +974,7 @@ func gym_clear():
 	gym_reset_setup()
 
 func debug_replenish_core():
+	synchronize_battle_worker()
 	if browsing_from_main_menu() or sim.phase not in ["shop","battle"]: return
 	var restored=0
 	for i in range(sim.blood.size()):
@@ -974,6 +986,7 @@ func debug_replenish_core():
 	refresh()
 
 func gym_restore_core():
+	synchronize_battle_worker()
 	if not gym_mode: return
 	sim.presentation_revision+=1
 	paused=sim.phase=="battle"
@@ -1425,6 +1438,7 @@ func show_save_error(message):
 	button(col,"Choose a new run",show_run_setup,Vector2(420,44))
 
 func load_run():
+	synchronize_battle_worker()
 	var data=JSON.parse_string(FileAccess.get_file_as_string(save_path))
 	if data is Dictionary and data.get("version",0)==2:
 		var codec=preload("res://scripts/preparation_save.gd")
@@ -1782,6 +1796,7 @@ func set_playback_speed(value):
 	paused=false
 	playback_speed=value
 	view.playback_speed=value
+	if battle_worker!=null:battle_worker.set_playback_speed(value)
 	update_transport()
 
 func update_transport():
@@ -1815,13 +1830,106 @@ func position_scanner():
 	scanner.anchor=anchor
 	scanner.queue_redraw()
 
+# The worker owns combat state while active. UI changes synchronize first.
+func create_battle_worker():
+	return BattleWorker.new()
+
+func begin_battle_worker() -> bool:
+	battle_worker=create_battle_worker()
+	battle_worker.set_playback_speed(playback_speed)
+	battle_worker_sim=sim
+	var result=battle_worker.start(sim,clock_accum)
+	if result!=OK:
+		battle_worker=null;battle_worker_sim=null
+		return false
+	clock_accum=0.0
+	return true
+
+func rebind_worker_selection():
+	if not selected.is_empty():selected=sim.cell_by_id(selected.get("id",-1))
+	if not card_cell.is_empty():card_cell=sim.cell_by_id(card_cell.get("id",-1))
+	if not inspected_virus.is_empty():inspected_virus=sim.endpoint_by_id(inspected_virus.get("id",-1))
+
+func read_battle_worker():
+	if battle_worker==null:return
+	var state=battle_worker.read()
+	var frame=state.view
+	if not frame.is_empty():
+		for key in BattleWorker.VIEW_FIELDS:sim.set(key,frame[key])
+		for key in BattleWorker.SCALARS:sim.set(key,frame[key])
+		sim.physics.states=frame.physics_states
+		sim.physics.contacts=frame.physics_contacts
+		sim.electricity.currents=frame.currents
+		rebind_worker_selection()
+	sim.events.append_array(state.events)
+	if sim.events.size()>12000:sim.events=sim.events.slice(sim.events.size()-12000)
+	if state.done:
+		var final=state.final
+		final.fields.events=sim.events.duplicate(true)
+		WorkerSnapshot.restore(sim,final)
+		# Worker and UI have separate Web physics material tables.
+		sim.physics.web_materials_dirty=true
+		rebind_worker_selection()
+		if not battle_replay.recording.is_empty() and not gym_mode:
+			battle_replay.recording.ticks+=int(final.ticks)
+			if sim.phase!="battle" and int(final.ticks)>0:
+				battle_replay.recording.ticks-=1
+				battle_replay.tick(sim)
+				var replay_file=FileAccess.open(save_path+".replay",FileAccess.WRITE)
+				if replay_file:replay_file.store_string(JSON.stringify(battle_replay.last,"",true,true))
+		clock_accum=0.0 if sim.phase!="battle" else float(final.credit)
+		clock_phase=sim.phase;clock_revision=sim.presentation_revision
+		battle_worker.finish();battle_worker=null;battle_worker_sim=null
+	elif not frame.is_empty() and frame.phase!="battle":
+		# Wait for the authoritative final state before processing phase changes.
+		battle_worker.finish()
+		read_battle_worker()
+
+func synchronize_battle_worker():
+	if battle_worker==null:return
+	assert(battle_worker_sim==sim)
+	battle_worker.stop()
+	battle_worker.finish()
+	read_battle_worker()
+
+func _exit_tree():
+	synchronize_battle_worker()
+
+func advance_threaded_battle(delta) -> bool:
+	if not OS.has_feature("web") or not ClassDB.class_exists("CoreKernel"):return false
+	if battle_worker!=null and battle_worker_sim!=sim:
+		push_error("Battle simulation changed without synchronization")
+		return true
+	if sim.phase!="battle":
+		if battle_worker!=null:synchronize_battle_worker()
+		return false
+	if (modal.visible and is_instance_valid(modal_panel) and modal_panel.get_meta("pause_for_settings",false)) or paused:
+		synchronize_battle_worker()
+		return true
+	delta=maxf(0.0,delta)
+	if launch_remaining>0:
+		var consumed=minf(delta,launch_remaining)
+		launch_remaining=maxf(0,launch_remaining-consumed);delta-=consumed
+		if launch_remaining==0:
+			view.staging=""
+			update_transport()
+		else:return true
+	if battle_worker==null and not begin_battle_worker():return false
+	read_battle_worker()
+	if battle_worker!=null:
+		battle_worker.add_time(delta*playback_speed)
+		clock_accum=battle_worker.debt()
+	return true
+
 func advance_simulation(delta,budget_us=0):
+	if battle_worker!=null and (clock_sim!=sim or clock_phase!=sim.phase or clock_revision!=sim.presentation_revision):synchronize_battle_worker()
 	# Never carry a partial tick or catch-up debt into another run, Gym setup or phase.
 	if clock_sim!=sim or clock_phase!=sim.phase or clock_revision!=sim.presentation_revision:
 		clock_accum=0.0
 		clock_sim=sim
 		clock_phase=sim.phase
 		clock_revision=sim.presentation_revision
+	if advance_threaded_battle(delta):return
 	if modal.visible and is_instance_valid(modal_panel) and modal_panel.get_meta("pause_for_settings",false): return
 	if paused and sim.phase=="battle": return
 	delta=maxf(0.0,delta)

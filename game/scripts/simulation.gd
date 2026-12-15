@@ -1457,13 +1457,12 @@ func advance_projectiles_web(delta,movement_delta):
 		bodies.append(body)
 		var position: Vector2=body.p
 		packed.append_array(PackedFloat64Array([position.x,position.y,body.id,float(body.alive),float(body.get("jump",false)),float(body.get("tag",0)),kind,float(physics.is_box(self,body)),float(body.get("angle",0)),physics.radius(body)]))
-	var kernel=physics.web_kernel
-	kernel.projectileStart(Marshalls.raw_to_base64(packed.to_byte_array()),pack_projectile_items(0),JSON.stringify([delta,movement_delta,experimental],"",true,true))
+	start_projectiles(Marshalls.raw_to_base64(packed.to_byte_array()),pack_projectile_items(0),JSON.stringify([delta,movement_delta,experimental],"",true,true))
 	var sent=particles.size();var changed=-1;var alive=0;var tag=0
 	while true:
 		var extra=pack_projectile_items(sent) if sent<particles.size() else ""
 		sent=particles.size()
-		var values=JavaScriptBridge.js_buffer_to_packed_byte_array(kernel.projectileNext(changed,alive,tag,extra)).to_float64_array()
+		var values=next_projectiles(changed,alive,tag,extra)
 		if values.is_empty():break
 		changed=-1
 		for offset in range(0,values.size(),10):
@@ -1478,3 +1477,9 @@ func advance_projectiles_web(delta,movement_delta):
 			else:proteins.apply_tag_hit(self,p,from,p.p,target,values[offset+9])
 			record_projectile_trace(p,from)
 			changed=target_index;alive=int(target.alive);tag=int(float(target.get("tag",0))>0)
+
+func start_projectiles(bodies,items,config):
+	physics.web_kernel.projectileStart(bodies,items,config)
+
+func next_projectiles(changed,alive,tag,extra):
+	return JavaScriptBridge.js_buffer_to_packed_byte_array(physics.web_kernel.projectileNext(changed,alive,tag,extra)).to_float64_array()

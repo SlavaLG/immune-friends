@@ -27,7 +27,12 @@ func run():
  check(scene.hud_a.note.size.y<240,"Initial short threat panel fits its content without buying a cell")
  scene.sim.money=0
  scene.hud_a._process(0)
- check(scene.hud_a.refresh_button.disabled and scene.hud_a.refresh_button.get_theme_stylebox("disabled").corner_radius_top_left==28,"Unavailable refresh keeps its circular shape")
+ var refresh=scene.hud_a.refresh_button
+ check(not refresh.disabled,"Unaffordable refresh still accepts feedback clicks")
+ for state in ["normal","hover","pressed","disabled"]:
+  check(refresh.get_theme_stylebox(state).corner_radius_top_left==28,"Refresh keeps its circular shape in "+state)
+ refresh.pressed.emit()
+ check(scene.sim.money==0 and scene.hud_a.purchase_rejected_source=="refresh","Refresh explains insufficient funds")
  for outcome in ["lose","win"]:
   scene.sim.phase=outcome
   scene.results_pending=false

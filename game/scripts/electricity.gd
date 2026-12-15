@@ -3,7 +3,7 @@ extends RefCounted
 # stable branch order and simultaneous one-edge advancement per simulation step.
 var web_kernel
 func _init():
-	if OS.has_feature("web"):
+	if OS.has_feature("web") and OS.get_thread_caller_id()==OS.get_main_thread_id():
 		JavaScriptBridge.eval(preload("res://scripts/web_electricity.gd").SOURCE,true)
 		web_kernel=JavaScriptBridge.get_interface("microcosmElectricity")
 var currents={}

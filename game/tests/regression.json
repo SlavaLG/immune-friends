@@ -57,6 +57,7 @@
       "test_contact_damage",
       "test_blast_front",
       "test_projectile_sweep",
+      "test_atlas_projectile_trace",
       "test_ability_scope",
       "test_virus_lifetime",
       "test_virus_motion",
@@ -174,7 +175,7 @@
       "status": "Active",
       "preconditions": "Изолированное тестовое сохранение; актуальный билд; для времени/FPS активная вкладка Chrome.",
       "steps": "Compare affordable and unaffordable shop offers, including a full colony. With 0 or 1 Carbon click and drag a paid card; retry with 2; try a free reward with 0. Click Refresh and XP below their configured prices, then with exact funds; check MAX XP and non-shop phases. Fill capacity with incompatible cells; click/drag/drop paid cards and rewards at 0 and sufficient Carbons. Repeat with a compatible merge and after freeing a slot.",
-      "expected": "Cell art and names stay fully legible regardless of purchase availability; disabled offers cannot be purchased. Unaffordable attempts show a temporary card/currency cue and Not enough Carbons; no placement, currency, cells or offers change. Free rewards remain available when there is room or a compatible merge. Full incompatible capacity shows No room for another cell / Merge cells or level up and highlights capacity slots, not currency, even when both resources are missing. Rejection is inert; compatible merges and freed slots remain usable. Both actions use the same timed currency warning and highlight only the pressed button; no RNG, offers, XP or money change on rejection. MAX and non-shop restrictions remain.",
+      "expected": "Cell art and names stay fully legible regardless of purchase availability; disabled offers cannot be purchased. Unaffordable attempts show a temporary card/currency cue and Not enough Carbons; no placement, currency, cells or offers change. Free rewards remain available when there is room or a compatible merge. Full incompatible capacity shows No room for another cell / Merge cells or level up and highlights capacity slots, not currency, even when both resources are missing. Rejection is inert; compatible merges and freed slots remain usable. Refresh stays circular in every state and accepts clicks with zero funds during preparation. Both actions use the same timed currency warning and highlight only the pressed button; no RNG, offers, XP or money change on rejection. MAX and non-shop restrictions remain.",
       "automated_tests": [
         "test_graphics",
         "test_ui_quiet",
@@ -400,7 +401,7 @@
       ],
       "coverage": "Partial",
       "last_manual_result": "Failed",
-      "note": "2026-11-13: изолированный эксперимент с 24 ms бюджета на кадр, Chrome, 24 союзника/20 Core/до 80 пополняемых вирусов: 26.28 FPS, sim 113.78 / wall 32.03 s, debt 46.32 s, p95 40.6 ms. Промежуточный критерий не выполнен; эксперимент в игру не включён. MC-125 In Progress. См. локальный отчёт Release-integration-2026-11-12.md. 2026-12-11: face geometry CPU cache measured separately; exact draw-command digest test covers both face libraries, transitions and gaze. This does not close browser MC-125."
+      "note": "2026-11-13: изолированный эксперимент с 24 ms бюджета на кадр, Chrome, 24 союзника/20 Core/до 80 пополняемых вирусов: 26.28 FPS, sim 113.78 / wall 32.03 s, debt 46.32 s, p95 40.6 ms. Промежуточный критерий не выполнен; эксперимент в игру не включён. MC-125 In Progress. См. локальный отчёт Release-integration-2026-11-12.md. 2026-12-11: face geometry CPU cache measured separately; exact draw-command digest test covers both face libraries, transitions and gaze. This does not close browser MC-125. In the turret-only fixture clear Core links with Core bodies and require the projectile trace to expire without script errors. For packed builds run test_packed_atlas after packing, verify the pixel regions, HP offsets and shared texture budget."
     },
     {
       "id": "RG-018",
@@ -752,7 +753,7 @@
       ],
       "coverage": "Partial",
       "last_manual_result": "Passed",
-      "note": "2026-12-08, 0.2.56: активный Chrome, тяжёлый Gym ×1→×2→×5→×1; обновление состояния ×1 54.75 Гц против прежних 6, возврат 51.75 Гц. Длинный ×5: 120.02 с / 599.83 игровых с, 32 FPS, долг в конце 0.1625 с без роста, 57798 событий без пропусков. Браузерный lifecycle: 8/8 (пауза, редактирование, продолжение, debug step, обычный бой до recap, точный replay). Реальный поток и fixed-step автотесты Passed; релизные 60 FPS ×5 остаются целью MC-125. Полный каталог ручных проверок этим прогоном не покрыт."
+      "note": "2026-12-08, 0.2.56: активный Chrome, тяжёлый Gym ×1→×2→×5→×1; обновление состояния ×1 54.75 Гц против прежних 6, возврат 51.75 Гц. Длинный ×5: 120.02 с / 599.83 игровых с, 32 FPS, долг в конце 0.1625 с без роста, 57798 событий без пропусков. Браузерный lifecycle: 8/8 (пауза, редактирование, продолжение, debug step, обычный бой до recap, точный replay). Реальный поток и fixed-step автотесты Passed; релизные 60 FPS ×5 остаются целью MC-125. Animation preview also checks publication every five ticks at ×5 without a render cap. Полный каталог ручных проверок этим прогоном не покрыт."
     },
     {
       "id": "RG-069",

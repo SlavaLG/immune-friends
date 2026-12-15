@@ -98,7 +98,7 @@ func _process(delta):
 		for id in arrivals.keys():
 			arrivals[id]+=delta
 			if arrivals[id]>0.65: arrivals.erase(id)
-	if sim!=null: blood_faces.update(sim,visual_delta)
+	if sim!=null and not atlas_enabled: blood_faces.update(sim,visual_delta)
 	time+=visual_delta
 	queue_redraw()
 

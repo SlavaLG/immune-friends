@@ -1,6 +1,6 @@
 extends SceneTree
 func _initialize():
- var s=preload('res://scripts/simulation.gd').new();s.reset(42,12);s.phase='battle';s.blood=[];s.cells=[];s.viruses=[]
+ var s=preload('res://scripts/simulation.gd').new();s.reset(42,12);s.phase='battle';s.blood=[];s.blood_links=[];s.cells=[];s.viruses=[]
  var c=s.make_cell('turret',Vector2.ZERO);s.cells=[c]
  var v=preload('res://atlas_integration/presentation.gd').new();v.update(s,0)
  s.shoot(c,Vector2.RIGHT);s.advance_projectiles_native(1.0/60,1.0/60)
