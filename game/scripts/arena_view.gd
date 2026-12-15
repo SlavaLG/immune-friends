@@ -108,6 +108,7 @@ func text_at(p, text, size=14, color=Color("#d8e9e5")):
 func _draw():
 	material.set_shader_parameter("arena_scale",maxf(absf(get_global_transform().get_scale().x),0.00001))
 	if sim==null: return
+	if atlas_enabled:atlas.renderer.begin_faces(self)
 	microscope_effects.draw_under(self)
 	for lane in sources.states:
 		var source=sources.states[lane]
@@ -180,6 +181,7 @@ func _draw():
 	microscope_effects.draw_over(self)
 	presentation.draw_events(self)
 	if atlas_enabled:atlas.draw_deaths(self)
+	if atlas_enabled:atlas.renderer.end_faces()
 	reactions.draw(self)
 	virus_behavior.draw_effects(self)
 	support.draw(self)

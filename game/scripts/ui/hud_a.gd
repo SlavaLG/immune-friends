@@ -497,6 +497,7 @@ func wrapped_text(p,value,width,size_font=14,color=INK):
  text(Vector2(p.x,y),row,size_font,color)
 func _draw():
  if not active or game.browsing_from_main_menu():return
+ game.view.atlas.renderer.begin_faces(self)
  var sim=game.sim
  var prep=sim.phase=="shop" and game.launch_remaining<=0
  var combat=sim.phase=="battle" and game.launch_remaining<=0
@@ -536,6 +537,7 @@ func _draw():
    var edge=Vector2(cell_rect.end.x,clampf(anchor.y,cell_rect.position.y+20,cell_rect.end.y-20))
    draw_polyline(PackedVector2Array([anchor,Vector2(edge.x+20,edge.y),edge]),Color("#987f48"),1,true)
   draw_cell_record()
+ game.view.atlas.renderer.end_faces()
  if prep and virus_key!="":draw_virus_record()
  if combat:
   draw_alert()

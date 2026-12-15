@@ -790,6 +790,20 @@
       "coverage": "Partial",
       "last_manual_result": "Not Reproduced",
       "note": "Fresh Chrome public 2aadc5d Expert 01/12 → 02/12 succeeded, no error logs. New headless transition coverage: all four modes x three seeds, actual first battle, selected Wall + Seeker, repeated continue. This does not establish a fix for the reported crash. User is attempting reproduction."
+    },
+    {
+      "id": "RG-071",
+      "category": "Rendering / faces",
+      "title": "GPU face rendering preserves outlines, expression blends and gaze",
+      "origin": "First GPU prototype produced thicker outlines and dark pupils at small sizes on 2026-12-15.",
+      "status": "Active",
+      "preconditions": "Compatibility renderer with real graphics output. Use a separate test profile.",
+      "steps": "Run test_gpu_faces.gd with graphics enabled. Inspect paired CPU and GPU sheets at .5x, 1x and 3x. In WebGL check the mode cards, shop, colony, viruses and death animation. Watch blink, pupil clipping, tears and transitions.",
+      "expected": "All 108 draws per sheet use the GPU. Thin lines and pupils remain readable. Preserve asset families, mouthless shooters, separate eyes, eyelids and facial motion.",
+      "automated_tests": ["test_face_assets", "test_face_cache_equivalence", "test_atlas_blink"],
+      "coverage": "Partial",
+      "last_manual_result": "Not Run",
+      "note": "The separate graphical test_gpu_faces.gd checks 7 image pairs and reports pixel differences. The headless suite only covers the rig and source assets."
     }
   ]
 }

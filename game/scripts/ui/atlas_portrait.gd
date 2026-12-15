@@ -12,4 +12,4 @@ func _process(delta):
  game.view.atlas.renderer.advance(state,delta)
  queue_redraw()
 func _draw():
- if not state.is_empty():game.view.atlas.renderer.draw(self,state,size/2,28)
+ if not state.is_empty():game.view.atlas.renderer.draw_portrait(self,state,size/2,28)

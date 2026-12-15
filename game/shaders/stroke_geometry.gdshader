@@ -2,7 +2,21 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform float arena_scale=1.0;
 uniform float cilia_time=0.0;
+#include "res://shaders/atlas_face.gdshaderinc"
 void vertex() {
+ face_row=-1;
+ face_point=vec2(0.);
+ gaze_pair=vec4(0.);
+ if(UV.x < -90.){
+  int row=int(round((-UV.x-100.)/4.));
+  face_row=row;
+  vec4 meta=record_at(row,0);
+  vec4 aim=record_at(row,1);
+  float anger=record_at(row,2).x;
+  gaze_pair=vec4(pupil_center(aim,anger,-1.),pupil_center(aim,anger,1.));
+  face_point=vec2(UV.x+100.+4.*float(row),UV.y)*(vec2(0.49,0.65)+2./meta.x);
+  UV=vec2(0.);
+ }
  // Only cached strokes encode an extrusion vector above the texture UV range.
  // Ordinary sprites, lines and polygons retain the default canvas transform.
  // Cilia and cached arcs have disjoint UV markers; regular art is untouched.
@@ -25,5 +39,11 @@ void vertex() {
   float radius=max(0.00001,length(MODEL_MATRIX[0].xy)/arena_scale);
   VERTEX+=(UV-vec2(1000.0))/radius;
   UV=vec2(0.0);
+ }
+}
+
+void fragment(){
+ if(face_row>=0){
+  COLOR*=shade_face(face_point,face_row,gaze_pair,length(dFdy(face_point)));
  }
 }

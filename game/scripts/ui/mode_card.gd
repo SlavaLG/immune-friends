@@ -32,5 +32,5 @@ func _process(delta):
 func _draw():
  var font=game.symbol_font
  draw_string(font,Vector2(0,34),caption,HORIZONTAL_ALIGNMENT_CENTER,size.x,21,Color("#efe7d5"))
- if not state.is_empty():game.view.atlas.renderer.draw(self,state,Vector2(size.x/2,135),100)
+ if not state.is_empty():game.view.atlas.renderer.draw_portrait(self,state,Vector2(size.x/2,135),100)
  draw_string(font,Vector2(0,size.y-20),"%d rounds · %d Core" % [rounds,cores],HORIZONTAL_ALIGNMENT_CENTER,size.x,13,Color("#bdb1c7"))

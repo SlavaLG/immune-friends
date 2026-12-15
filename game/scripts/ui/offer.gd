@@ -10,7 +10,7 @@ var elite_ready=false
 var atlas_state={}
 func draw_atlas(center,width):
 	if atlas_state.is_empty():return
-	game.view.atlas.renderer.draw(self,atlas_state,center,width,0,1.0 if modern or not disabled else 0.45)
+	game.view.atlas.renderer.draw_portrait(self,atlas_state,center,width,0,1.0 if modern or not disabled else 0.45)
 
 func _ready():
 	mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND

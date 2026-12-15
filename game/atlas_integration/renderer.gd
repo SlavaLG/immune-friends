@@ -4,6 +4,10 @@ const ROOT='res://assets/atlas_integration/'
 var data=JSON.parse_string(FileAccess.get_file_as_string(ROOT+'manifest.json'))
 var warp=preload('res://atlas_integration/body_warp.gd').new()
 var face=preload('res://atlas_integration/face.gd').new()
+const FaceBatch=preload("res://atlas_integration/gpu_faces.gd")
+const FaceShader=preload("res://shaders/stroke_geometry.gdshader")
+var gpu=FaceBatch.new()
+var current_batch=null
 var face_sets={
  'cells':JSON.parse_string(FileAccess.get_file_as_string(ROOT+'faces-cells.json')),
  'viruses':JSON.parse_string(FileAccess.get_file_as_string(ROOT+'faces-viruses.json'))}
@@ -137,6 +141,34 @@ func blink_amount(state):
  if t<0.13:return 1.0
  if t<0.27:return 1.0-smoothstep(0.13,0.27,t)
  return 0.0
+# CanvasItems retain their commands between redraws. Share the immutable
+# library, but never let a portrait overwrite another item's parameter rows.
+func begin_faces(canvas):
+ if DisplayServer.get_name()=="headless":return
+ if not canvas.material:
+  canvas.material=ShaderMaterial.new()
+  canvas.material.shader=FaceShader
+ if not (canvas.material is ShaderMaterial) or canvas.material.shader!=FaceShader:return
+ if not gpu.library:gpu.setup(face_sets)
+ if not canvas.has_meta("atlas_face_batch"):
+  var batch=FaceBatch.new()
+  batch.names=gpu.names
+  batch.library=gpu.library
+  batch.resize(128 if canvas is Node2D else 4)
+  canvas.set_meta("atlas_face_batch",batch)
+ current_batch=canvas.get_meta("atlas_face_batch")
+ current_batch.begin(canvas)
+
+func end_faces():
+ if current_batch:
+  current_batch.finish()
+  current_batch=null
+
+func draw_portrait(canvas,state,position,width,angle=0.0,alpha=1.0):
+ begin_faces(canvas)
+ draw(canvas,state,position,width,angle,alpha)
+ end_faces()
+
 func draw(canvas,state,position,body_width,angle=0.0,alpha=1.0):
  if not has_character(state.id):return
  body_width*=resting_scale(state)
@@ -182,7 +214,12 @@ func draw(canvas,state,position,body_width,angle=0.0,alpha=1.0):
  face.poses=face_set.poses;face.eye_scale=Vector2(face_set.eye_scale[0],face_set.eye_scale[1])
  face.lens=state.get('lens',0.0);face.lens_scale=attention_config.lens_scale
  face.opacity=opacity;face.show_angry_brows=state.id=='orbiter';face.blink=blink_amount(state)
- if opacity>0.01:face.draw(canvas,position+face_anchor.rotated(rotation),layout[2]*body_width/spec.width,visual_weights_for(state.id,state.weights),state.look,state.clock,spec.no_mouth)
+ if opacity>0.01:
+  var center=position+face_anchor.rotated(rotation)
+  var size=layout[2]*body_width/spec.width
+  var weights=visual_weights_for(state.id,state.weights)
+  if not current_batch or current_batch.target!=canvas or not current_batch.submit(face,center,size,weights,state.look,state.clock,spec.no_mouth,state.id.begins_with("virus_")):
+   face.draw(canvas,center,size,weights,state.look,state.clock,spec.no_mouth)
  face.opacity=1.0
 
 func bottom_extent(state,width):
