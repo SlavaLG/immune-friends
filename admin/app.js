@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const repo='EddieWing/immune-friends',file='admin/settings.json';
+const repo='SlavaLG/immune-friends',file='admin/settings.json';
 const api=`https://api.github.com/repos/${repo}/contents/${file}`;
 let data,sha=null,dirty=false;
 const tips={
@@ -9,7 +9,7 @@ scale:'World units per cell range unit. Some legacy movement calculations also c
 const groups=[['Infection sources',['infection_sources']],['Movement & timing',['scale','movement_multiplier','virus_speed','max_battle_seconds']],['Red cells · body & springs',['start_blood','blood_elasticity','blood_drift']],['Red cells · eyes & emotions',['blood_faces']],['Combat & proteins',['contact_damage','contact_interval','bullet_damage','bullet_speed','bomb_damage','protein_lifetime','charge_range']],['Bonds & synergies',['bond_distance','bond_stiffness','radar_multiplier','accelerator_multiplier']],['Shop & progression',['xp_thresholds','ordinary_sell_price']],['Rule notes · documentation only',['status','swapper','shop_weights','unknown_elites','late_waves','charge_rule','healing','stalemate_resolution','contact_model']]];
 const title=s=>s.replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
 const token=document.createElement('input');token.type='password';token.autocomplete='off';token.placeholder='GitHub fine-grained token';token.setAttribute('aria-label','GitHub access token');
-const label=document.createElement('label');label.textContent='Save access · EddieWing/immune-friends';label.append(token);$('connection').append(label);
+const label=document.createElement('label');label.textContent=`Save access · ${repo}`;label.append(token);$('connection').append(label);
 const note=document.createElement('small');note.textContent='Use a token limited to this repository with Contents: Read and write. It stays in memory and is sent only to api.github.com.';$('connection').append(note);
 function status(s){$('status').textContent=s;}
 function setDirty(){dirty=true;$('save').disabled=false;status('Unsaved changes');}
